@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NEXT — Gerador de keys</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#08080d;color:#f5f5f7;font:16px system-ui,-apple-system,sans-serif}.card{width:min(100%,460px);padding:26px;border:1px solid #ffffff24;border-radius:22px;background:linear-gradient(145deg,#1a1a25,#101016);box-shadow:0 22px 70px #0009}h1{margin:0 0 6px;font-size:23px}p{color:#a1a1aa;font-size:14px;line-height:1.5}.field{display:grid;gap:7px;margin:18px 0}label{font-size:13px;color:#d4d4d8}input,select,button{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff25;background:#0a0a10;color:white;font:inherit}button{margin-top:10px;background:#f4f4f5;color:#111;font-weight:750;cursor:pointer}button:disabled{opacity:.55;cursor:wait}#status{min-height:22px;font-size:13px;color:#fca5a5}#results{display:grid;gap:8px;margin-top:12px}.key{padding:12px;border-radius:10px;background:#09090d;border:1px solid #ffffff1c;font-family:ui-monospace,monospace;overflow-wrap:anywhere}.note{font-size:12px;color:#a1a1aa;margin-top:14px}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Gerador de keys NEXT</h1>
+    <p>Painel administrativo. O segredo é solicitado apenas nesta sessão e não é salvo no navegador nem incluído no APK.</p>
+    <form id="form">
+      <div class="field"><label for="secret">Segredo administrativo</label><input id="secret" type="password" autocomplete="off" required placeholder="ADMIN_API_SECRET"></div>
+      <div class="field"><label for="duration">Validade</label><select id="duration"><option value="1d">1 dia</option><option value="3d">3 dias</option><option value="7d" selected>7 dias</option><option value="15d">15 dias</option><option value="30d">30 dias</option><option value="permanent">Permanente</option></select></div>
+      <div class="field"><label for="count">Quantidade (1–100)</label><input id="count" type="number" min="1" max="100" value="1" required></div>
+      <button id="submit" type="submit">Gerar keys</button>
+    </form>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="results"></div>
+    <p class="note">As keys aparecem somente nesta resposta. Copie e guarde; o servidor armazena apenas o hash e não consegue mostrá-las novamente.</p>
+  </main>
+  <script>
+    const form=document.getElementById('form'),statusEl=document.getElementById('status'),results=document.getElementById('results'),button=document.getElementById('submit');
+    form.addEventListener('submit',async e=>{
+      e.preventDefault(); statusEl.textContent=''; results.replaceChildren(); button.disabled=true;
+      const secret=document.getElementById('secret').value;
+      try{
+        const response=await fetch('/api/keys/generate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify({duration:document.getElementById('duration').value,count:Number(document.getElementById('count').value)})});
+        const data=await response.json();
+        if(!response.ok||!data.ok) throw new Error(data.error==='unauthorized'?'Segredo administrativo incorreto.':(data.error||'Não foi possível gerar as keys.'));
+        for(const item of data.keys){const row=document.createElement('div');row.className='key';row.textContent=item.key+' — '+(item.expiresAt?new Date(item.expiresAt).toLocaleString():'permanente');results.append(row)}
+        statusEl.style.color='#86efac';statusEl.textContent=`${data.keys.length} key(s) gerada(s).`;
+        document.getElementById('secret').value='';
+      }catch(err){statusEl.style.color='#fca5a5';statusEl.textContent=err.message||'Falha de conexão com a API.'}
+      finally{button.disabled=false}
+    });
+  </script>
+</body>
+</html>

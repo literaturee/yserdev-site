@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.vercel/
+android-webview/.gradle/
+android-webview/local.properties
+android-webview/app/build/
+.DS_Store
